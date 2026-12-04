@@ -7,6 +7,12 @@ host in config order, lets you filter them, shows every option of a selected
 host, and hands the terminal to `ssh` when you press enter. It never writes to
 any config file.
 
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/seagalputra/sshm/main/scripts/install.sh | sh
+```
+
 ## Usage
 
 ```sh
@@ -16,10 +22,10 @@ nix run .
 # or enter the dev shell and build
 nix develop
 make build
-./sshm
+./build/sshm
 
 # use a different config
-./sshm --config /path/to/ssh_config
+./build/sshm --config /path/to/ssh_config
 ```
 
 ## Keys
@@ -51,11 +57,6 @@ Not listed as connections: wildcard patterns (`Host web-*`, `Host *`),
 negated patterns (`!host`), and `Match` blocks. `Host *` and global options are
 still used as inherited defaults in the detail view.
 
-## Read-only guarantee
-
-`sshm` opens config files with read-only access and never creates, edits, or
-deletes them. The only side effect is the `ssh` process you launch.
-
 ## Parser limitations
 
 - `Include` inside a `Host` or `Match` block is ignored for listing (OpenSSH
@@ -73,6 +74,7 @@ nix develop          # Go 1.27, gopls, gotools, golangci-lint, delve, openssh (G
 make test            # go test ./...
 make lint            # golangci-lint run
 make fmt             # gofmt + nixfmt
+make release         # cross-compiled archives + checksums in build/
 nix build            # build the package
 nix flake check      # validate the flake
 ```
