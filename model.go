@@ -237,7 +237,7 @@ func themeList(l *list.Model) {
 }
 
 func (m *model) listHeight() int {
-	return max(m.contentHeight()-5, 1)
+	return max(m.contentHeight()-6, 1)
 }
 
 func (m *model) selectedHost() *Host {
@@ -289,11 +289,7 @@ func (i hostItem) Title() string {
 
 func (i hostItem) Description() string {
 	user, host, port := i.cfg.Effective(i.host)
-	desc := fmt.Sprintf("%s@%s:%s", user, host, port)
-	if key := i.cfg.IdentityFile(i.host); key != "" {
-		desc += "  ·  " + shortPath(key)
-	}
-	return desc
+	return fmt.Sprintf("%s@%s:%s", user, host, port)
 }
 
 func (i hostItem) FilterValue() string {

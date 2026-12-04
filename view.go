@@ -44,32 +44,31 @@ func (m *model) listView() string {
 }
 
 func (m *model) headerView() string {
-	hosts, included, warnings := 0, 0, 0
+	hosts, warnings := 0, 0
 	if m.cfg != nil {
 		hosts = len(m.cfg.Hosts)
 		warnings = len(m.cfg.Warnings)
-		for _, h := range m.cfg.Hosts {
-			if h.Included {
-				included++
-			}
-		}
 	}
 
-	line1 := titleStyle.Render("sshm") + dimStyle.Render("  ·  "+shortPath(m.cfgPath))
-
-	line2 := dimStyle.Render(fmt.Sprintf("%d hosts", hosts))
-	if included > 0 {
-		line2 += dimStyle.Render(fmt.Sprintf("  ·  %d included", included))
+	// Every segment carries the panel background because the color resets at
+	// the end of each styled segment would otherwise punch holes in it.
+	onHeader := func(s lipgloss.Style) lipgloss.Style {
+		return s.Background(headerBgColor)
 	}
-	line2 += dimStyle.Render("  ·  read-only")
+
+	line := onHeader(titleStyle).Render("sshm") +
+		onHeader(dimStyle).Render("  |  "+shortPath(m.cfgPath)) +
+		onHeader(dimStyle).Render(fmt.Sprintf("  |  %d hosts", hosts))
 	if warnings > 0 {
-		line2 += warnStyle.Render(fmt.Sprintf("  ·  %d warnings", warnings))
+		line += onHeader(warnStyle).Render(fmt.Sprintf("  |  %d warnings", warnings))
 	}
 	if m.isError && m.status != "" {
-		line2 += errorStyle.Render("  ·  " + m.status)
+		line += onHeader(errorStyle).Render("  |  " + m.status)
 	}
 
-	return fitLine(line1, m.contentWidth()) + "\n" + fitLine(line2, m.contentWidth())
+	width := m.contentWidth()
+	line = fitLine(line, max(width-4, 1))
+	return headerStyle.Width(width).Render(line)
 }
 
 func (m *model) footerView() string {
@@ -82,14 +81,15 @@ func (m *model) footerView() string {
 	for _, k := range keys {
 		parts = append(parts, keyStyle.Render(k.key)+dimStyle.Render(" "+k.desc))
 	}
-	line := fitLine(strings.Join(parts, dimStyle.Render("  ·  ")), m.contentWidth())
+	line := fitLine(strings.Join(parts, dimStyle.Render("  |  ")), m.contentWidth())
 
 	return line
 }
 
 func (m *model) detailBodyHeight() int {
-	// header (2) + blank + body + blank + footer (1) = height, like the list view.
-	return max(m.contentHeight()-5, 1)
+	// header (3: one line plus vertical padding) + blank + body + blank +
+	// footer (1) = height, like the list view.
+	return max(m.contentHeight()-6, 1)
 }
 
 func (m *model) detailView() string {
