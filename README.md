@@ -5,8 +5,7 @@
 A terminal UI for browsing your SSH hosts. `sshatlas` parses `~/.ssh/config`
 (including `Include` files), lists every concrete host in config order, lets you
 filter them, shows every option of a selected host, and hands the terminal to
-`ssh` when you press enter. This release is browse-only; config management is on
-the roadmap.
+`ssh` when you press enter.
 
 ## Install
 
