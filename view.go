@@ -76,26 +76,16 @@ func (m *model) footerView() string {
 	}
 	line := fitLine(strings.Join(parts, dimStyle.Render("  ·  ")), m.width)
 
-	if m.showDetail {
-		lines := m.detailLines()
-		bodyH := m.height - 6
-		if bodyH < 1 {
-			bodyH = 1
-		}
-		off := m.detailOff
-		if max := m.detailMaxOffset(); off > max {
-			off = max
-		}
-		end := off + bodyH
-		if end > len(lines) {
-			end = len(lines)
-		}
-		if len(lines) > 0 {
-			return line + "\n" + fitLine(dimStyle.Render(fmt.Sprintf("line %d-%d of %d", off+1, end, len(lines))), m.width)
-		}
-	}
-
 	return line
+}
+
+func (m *model) detailBodyHeight() int {
+	// header (2) + blank + body + blank + footer (1) = height - 1, like the list view.
+	h := m.height - 6
+	if h < 1 {
+		h = 1
+	}
+	return h
 }
 
 func (m *model) detailView() string {
@@ -105,10 +95,7 @@ func (m *model) detailView() string {
 	}
 
 	lines := m.detailLines()
-	bodyH := m.height - 6
-	if bodyH < 1 {
-		bodyH = 1
-	}
+	bodyH := m.detailBodyHeight()
 
 	off := m.detailOff
 	if max := m.detailMaxOffset(); off > max {
@@ -122,9 +109,12 @@ func (m *model) detailView() string {
 		end = len(lines)
 	}
 
-	rendered := make([]string, 0, end-off)
+	rendered := make([]string, 0, bodyH)
 	for _, line := range lines[off:end] {
 		rendered = append(rendered, fitLine(line, m.width))
+	}
+	for len(rendered) < bodyH {
+		rendered = append(rendered, "")
 	}
 
 	return m.headerView() + "\n\n" + strings.Join(rendered, "\n") + "\n\n" + m.footerView()
@@ -202,23 +192,19 @@ func (m *model) helpView() string {
 		lines = append(lines, keyStyle.Render(fmt.Sprintf("%-8s", k.key))+dimStyle.Render(k.desc))
 	}
 
-	lines = append(lines, "", dimStyle.Render("config: "+shortPath(m.cfgPath)))
-	if m.cfg != nil {
-		lines = append(lines, dimStyle.Render(fmt.Sprintf("hosts: %d", len(m.cfg.Hosts))))
-		if len(m.cfg.Warnings) > 0 {
-			lines = append(lines, "", warnStyle.Render(fmt.Sprintf("warnings (%d)", len(m.cfg.Warnings))))
-			for _, w := range m.cfg.Warnings {
-				lines = append(lines, warnStyle.Render("  • "+w))
-			}
+	if m.cfg != nil && len(m.cfg.Warnings) > 0 {
+		lines = append(lines, "", warnStyle.Render(fmt.Sprintf("warnings (%d)", len(m.cfg.Warnings))))
+		for _, w := range m.cfg.Warnings {
+			lines = append(lines, warnStyle.Render("  • "+w))
 		}
 	}
 
-	bodyH := m.height - 6
-	if bodyH < 1 {
-		bodyH = 1
-	}
+	bodyH := m.detailBodyHeight()
 	if len(lines) > bodyH {
 		lines = lines[:bodyH]
+	}
+	for len(lines) < bodyH {
+		lines = append(lines, "")
 	}
 	for i, line := range lines {
 		lines[i] = fitLine(line, m.width)

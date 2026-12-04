@@ -234,10 +234,7 @@ func (m *model) connect() tea.Cmd {
 }
 
 func (m *model) detailMaxOffset() int {
-	bodyH := m.height - 6
-	if bodyH < 1 {
-		bodyH = 1
-	}
+	bodyH := m.detailBodyHeight()
 	max := len(m.detailLines()) - bodyH
 	if max < 0 {
 		max = 0
