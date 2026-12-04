@@ -76,18 +76,6 @@ Not listed as connections: wildcard patterns (`Host web-*`, `Host *`), negated
 patterns (`!host`), and `Match` blocks. `Host *` and global options are still
 used as inherited defaults in the detail view.
 
-## Parser limitations
-
-- `Include` inside a `Host` or `Match` block is ignored for listing (OpenSSH
-  would merge those options into the surrounding context).
-- `Match` blocks are not evaluated.
-- Duplicate aliases keep the first definition (matching OpenSSH's first-value
-  semantics) and produce a warning.
-- Relative `Include` paths resolve against `~/.ssh`, like OpenSSH.
-- Malformed lines are skipped and reported as warnings.
-
-The current release does not write to any config file.
-
 ## Development
 
 ```sh
