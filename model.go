@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type model struct {
@@ -164,12 +165,26 @@ func (m *model) rebuildList(selectAlias string) {
 
 	delegate := list.NewDefaultDelegate()
 	delegate.SetHeight(2)
+	// Normal rows keep the terminal's default text color. Only the accent and
+	// the dim tones come from the palette, so the list blends into whatever
+	// colorscheme is active instead of carrying colors of its own.
+	delegate.Styles.NormalTitle = lipgloss.NewStyle().Padding(0, 0, 0, 2)
+	delegate.Styles.NormalDesc = lipgloss.NewStyle().
+		Padding(0, 0, 0, 2).
+		Foreground(mutedColor)
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.
 		BorderForeground(accentColor).
 		Foreground(accentColor)
 	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.
 		BorderForeground(accentColor).
 		Foreground(mutedColor)
+	delegate.Styles.DimmedTitle = delegate.Styles.DimmedTitle.
+		Foreground(mutedColor)
+	delegate.Styles.DimmedDesc = delegate.Styles.DimmedDesc.
+		Foreground(mutedColor)
+	delegate.Styles.FilterMatch = lipgloss.NewStyle().
+		Foreground(accentColor).
+		Underline(true)
 
 	if !m.ready {
 		m.list = list.New(items, delegate, m.contentWidth(), m.listHeight())
@@ -194,6 +209,31 @@ func (m *model) rebuildList(selectAlias string) {
 		}
 	}
 	m.list.SetSize(m.contentWidth(), m.listHeight())
+	themeList(&m.list)
+}
+
+// themeList pulls the pieces of the bubbles list that still ship hardcoded
+// colors (pagination dots, filter prompt, empty state) back onto the palette.
+func themeList(l *list.Model) {
+	l.Styles.ActivePaginationDot = lipgloss.NewStyle().Foreground(accentColor).SetString("•")
+	l.Styles.InactivePaginationDot = lipgloss.NewStyle().Foreground(mutedColor).SetString("•")
+	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.String()
+	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.String()
+
+	l.Styles.ArabicPagination = lipgloss.NewStyle().Foreground(mutedColor)
+	l.Styles.NoItems = lipgloss.NewStyle().Foreground(mutedColor)
+	l.Styles.StatusEmpty = lipgloss.NewStyle().Foreground(mutedColor)
+	l.Styles.StatusBarFilterCount = lipgloss.NewStyle().Foreground(mutedColor)
+
+	filter := l.FilterInput.Styles()
+	filter.Focused.Prompt = lipgloss.NewStyle().Foreground(accentColor)
+	filter.Blurred.Prompt = lipgloss.NewStyle().Foreground(accentColor)
+	filter.Focused.Placeholder = lipgloss.NewStyle().Foreground(mutedColor)
+	filter.Blurred.Placeholder = lipgloss.NewStyle().Foreground(mutedColor)
+	filter.Focused.Suggestion = lipgloss.NewStyle().Foreground(mutedColor)
+	filter.Blurred.Suggestion = lipgloss.NewStyle().Foreground(mutedColor)
+	filter.Cursor.Color = accentColor
+	l.FilterInput.SetStyles(filter)
 }
 
 func (m *model) listHeight() int {

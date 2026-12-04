@@ -2,11 +2,14 @@ package main
 
 import "charm.land/lipgloss/v2"
 
+// Colors are ANSI palette indexes, not hex values. The terminal resolves them
+// against the active colorscheme, so the UI uses that scheme's own pink,
+// red, yellow and muted tones and keeps matching when the scheme changes.
 var (
-	accentColor = lipgloss.Color("#7aa2f7")
-	mutedColor  = lipgloss.Color("#6b7280")
-	dangerColor = lipgloss.Color("#f7768e")
-	warnColor   = lipgloss.Color("#e0af68")
+	accentColor = lipgloss.Color("13") // bright magenta — the scheme's pink
+	mutedColor  = lipgloss.Color("8")  // bright black — the scheme's dim text
+	dangerColor = lipgloss.Color("9")  // bright red
+	warnColor   = lipgloss.Color("11") // bright yellow
 
 	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(accentColor)
 	dimStyle   = lipgloss.NewStyle().Foreground(mutedColor)
