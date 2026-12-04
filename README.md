@@ -77,9 +77,6 @@ nix build            # build the package
 nix flake check      # validate the flake
 ```
 
-The Nix input follows the `nixos-unstable` channel tarball, which avoids GitHub
-API rate limits while still pinning an exact revision in `flake.lock`.
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
