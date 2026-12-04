@@ -65,17 +65,6 @@ Connecting suspends the TUI, runs `ssh -F <config> <alias>`, and restores the
 TUI when the session ends. Passwords, 2FA prompts, host-key checks, agent
 forwarding, and `ProxyJump` all work exactly as they do with `ssh`.
 
-## What is listed
-
-- Concrete `Host` aliases in config order.
-- Hosts from top-level `Include` directives, expanded at the include's position
-  and marked `[include]`.
-- Multiple patterns on one `Host` line become separate rows.
-
-Not listed as connections: wildcard patterns (`Host web-*`, `Host *`), negated
-patterns (`!host`), and `Match` blocks. `Host *` and global options are still
-used as inherited defaults in the detail view.
-
 ## Development
 
 ```sh
