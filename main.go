@@ -18,14 +18,14 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("sshm", version)
+		fmt.Println("sshatlas", version)
 		return
 	}
 
 	if cfgPath == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "sshm: cannot find home directory:", err)
+			fmt.Fprintln(os.Stderr, "sshatlas: cannot find home directory:", err)
 			os.Exit(1)
 		}
 		cfgPath = filepath.Join(home, ".ssh", "config")
@@ -33,13 +33,13 @@ func main() {
 
 	abs, err := filepath.Abs(cfgPath)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "sshm:", err)
+		fmt.Fprintln(os.Stderr, "sshatlas:", err)
 		os.Exit(1)
 	}
 
 	p := tea.NewProgram(newModel(abs))
 	if _, err := p.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "sshm:", err)
+		fmt.Fprintln(os.Stderr, "sshatlas:", err)
 		os.Exit(1)
 	}
 }

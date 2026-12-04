@@ -1,4 +1,4 @@
-module github.com/seagalputra/sshm
+module github.com/seagalputra/sshatlas
 
 go 1.27.4
 

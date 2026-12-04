@@ -27,7 +27,7 @@ func (m *model) View() tea.View {
 
 	v := tea.NewView(pageStyle.Render(body))
 	v.AltScreen = true
-	v.WindowTitle = "sshm"
+	v.WindowTitle = "sshatlas"
 	return v
 }
 
@@ -56,7 +56,7 @@ func (m *model) headerView() string {
 		return s.Background(headerBgColor)
 	}
 
-	line := onHeader(titleStyle).Render("sshm") +
+	line := onHeader(titleStyle).Render("sshatlas") +
 		onHeader(dimStyle).Render("  |  "+shortPath(m.cfgPath)) +
 		onHeader(dimStyle).Render(fmt.Sprintf("  |  %d hosts", hosts))
 	if warnings > 0 {

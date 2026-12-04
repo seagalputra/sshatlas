@@ -1,20 +1,20 @@
 #!/bin/sh
-# Install sshm from GitHub releases.
+# Install sshatlas from GitHub releases.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/seagalputra/sshm/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/scripts/install.sh | sh
 #
 # Environment variables:
 #   VERSION       release version to install (default: latest), with or without "v"
 #   INSTALL_DIR   directory to install the binary into (default: /usr/local/bin)
-#   SSHM_BASE_URL base URL for release downloads (default: GitHub releases)
+#   SSHATLAS_BASE_URL base URL for release downloads (default: GitHub releases)
 set -eu
 
-REPO="${SSHM_REPO:-seagalputra/sshm}"
-BIN="sshm"
-VERSION="${VERSION:-${SSHM_VERSION:-}}"
-INSTALL_DIR="${INSTALL_DIR:-${SSHM_INSTALL_DIR:-}}"
-BASE_URL="${SSHM_BASE_URL:-https://github.com/${REPO}/releases/download}"
+REPO="${SSHATLAS_REPO:-seagalputra/sshatlas}"
+BIN="sshatlas"
+VERSION="${VERSION:-${SSHATLAS_VERSION:-}}"
+INSTALL_DIR="${INSTALL_DIR:-${SSHATLAS_INSTALL_DIR:-}}"
+BASE_URL="${SSHATLAS_BASE_URL:-https://github.com/${REPO}/releases/download}"
 
 say() { printf '%s\n' "$*"; }
 die() {
@@ -40,7 +40,7 @@ arm64 | aarch64) arch=arm64 ;;
 esac
 
 if [ -z "$VERSION" ]; then
-    say "Resolving the latest sshm release..."
+    say "Resolving the latest sshatlas release..."
     url=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest") ||
         die "cannot resolve the latest release"
 

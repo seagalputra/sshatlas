@@ -1,4 +1,4 @@
-BINARY  := sshm
+BINARY  := sshatlas
 VERSION ?= 0.1.0
 LDFLAGS := -s -w -X main.version=$(VERSION)
 DIST    := build

@@ -1,8 +1,8 @@
-# sshm
+# sshatlas
 
 A read-only TUI for browsing your SSH config and connecting to hosts.
 
-`sshm` parses `~/.ssh/config` (including `Include` files), lists every concrete
+`sshatlas` parses `~/.ssh/config` (including `Include` files), lists every concrete
 host in config order, lets you filter them, shows every option of a selected
 host, and hands the terminal to `ssh` when you press enter. It never writes to
 any config file.
@@ -10,7 +10,7 @@ any config file.
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/seagalputra/sshm/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/scripts/install.sh | sh
 ```
 
 ## Usage
@@ -22,10 +22,10 @@ nix run .
 # or enter the dev shell and build
 nix develop
 make build
-./build/sshm
+./build/sshatlas
 
 # use a different config
-./build/sshm --config /path/to/ssh_config
+./build/sshatlas --config /path/to/ssh_config
 ```
 
 ## Keys

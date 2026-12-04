@@ -1,5 +1,5 @@
 {
-  description = "sshm — a read-only TUI SSH connection manager";
+  description = "sshatlas — a TUI atlas for your SSH config";
 
   # Channel tarball avoids GitHub API rate limits while still tracking nixos-unstable.
   inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
@@ -20,7 +20,7 @@
       packages = forAllSystems (
         pkgs: _: {
           default = pkgs.buildGoModule {
-            pname = "sshm";
+            pname = "sshatlas";
             version = "0.1.0";
             src = ./.;
             vendorHash = "sha256-nr0nEhYxhV1EAiBS0Sg0aRT51dcWymkKCQcht1M5yhA=";
@@ -30,9 +30,9 @@
               "-X main.version=0.1.0"
             ];
             meta = {
-              description = "Read-only TUI SSH connection manager";
-              homepage = "https://github.com/seagalputra/sshm";
-              mainProgram = "sshm";
+              description = "A TUI atlas for your SSH config";
+              homepage = "https://github.com/seagalputra/sshatlas";
+              mainProgram = "sshatlas";
               platforms = pkgs.lib.platforms.unix;
             };
           };
@@ -66,8 +66,8 @@
         _: system: {
           default = {
             type = "app";
-            program = "${self.packages.${system}.default}/bin/sshm";
-            meta.description = "Read-only TUI SSH connection manager";
+            program = "${self.packages.${system}.default}/bin/sshatlas";
+            meta.description = "A TUI atlas for your SSH config";
           };
         }
       );
