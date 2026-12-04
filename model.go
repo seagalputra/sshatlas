@@ -197,11 +197,7 @@ func (m *model) rebuildList(selectAlias string) {
 }
 
 func (m *model) listHeight() int {
-	h := m.height - 6
-	if h < 1 {
-		h = 1
-	}
-	return h
+	return max(m.height-5, 1)
 }
 
 func (m *model) selectedHost() *Host {

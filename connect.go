@@ -37,8 +37,7 @@ func describeSSHResult(m sshFinishedMsg) (string, bool) {
 		return "ssh binary not found in PATH", true
 	}
 
-	var exitErr *exec.ExitError
-	if errors.As(m.err, &exitErr) {
+	if exitErr, ok := errors.AsType[*exec.ExitError](m.err); ok {
 		return fmt.Sprintf("ssh %s: %s", m.alias, exitErr.String()), true
 	}
 

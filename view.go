@@ -80,12 +80,8 @@ func (m *model) footerView() string {
 }
 
 func (m *model) detailBodyHeight() int {
-	// header (2) + blank + body + blank + footer (1) = height - 1, like the list view.
-	h := m.height - 6
-	if h < 1 {
-		h = 1
-	}
-	return h
+	// header (2) + blank + body + blank + footer (1) = height, like the list view.
+	return max(m.height-5, 1)
 }
 
 func (m *model) detailView() string {
@@ -104,10 +100,7 @@ func (m *model) detailView() string {
 	if off < 0 {
 		off = 0
 	}
-	end := off + bodyH
-	if end > len(lines) {
-		end = len(lines)
-	}
+	end := min(off+bodyH, len(lines))
 
 	rendered := make([]string, 0, bodyH)
 	for _, line := range lines[off:end] {
