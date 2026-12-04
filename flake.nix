@@ -32,6 +32,7 @@
             meta = {
               description = "A TUI atlas for your SSH config";
               homepage = "https://github.com/seagalputra/sshatlas";
+              license = pkgs.lib.licenses.mit;
               mainProgram = "sshatlas";
               platforms = pkgs.lib.platforms.unix;
             };

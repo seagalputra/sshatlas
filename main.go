@@ -5,11 +5,29 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 )
 
-var version = "dev"
+// version is set at build time via -ldflags "-X main.version=...".
+var version = ""
+
+// versionString falls back to module build info so binaries installed with
+// "go install" report their release instead of "dev".
+func versionString() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		v := info.Main.Version
+		if v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return "dev"
+}
 
 func main() {
 	var cfgPath string
@@ -18,7 +36,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("sshatlas", version)
+		fmt.Println("sshatlas", versionString())
 		return
 	}
 

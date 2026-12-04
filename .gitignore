@@ -1,5 +1,6 @@
 /result
 /.direnv
 /build/
+/dist/
 *.test
 .DS_Store
