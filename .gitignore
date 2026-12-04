@@ -1,0 +1,5 @@
+/result
+/.direnv
+/sshm
+*.test
+.DS_Store

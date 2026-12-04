@@ -1,0 +1,275 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+
+	"charm.land/bubbles/v2/list"
+	tea "charm.land/bubbletea/v2"
+)
+
+type model struct {
+	cfgPath string
+	cfg     *Config
+	list    list.Model
+	width   int
+	height  int
+	ready   bool
+
+	showDetail bool
+	showHelp   bool
+	detailOff  int
+
+	status  string
+	isError bool
+}
+
+func newModel(cfgPath string) *model {
+	m := &model{cfgPath: cfgPath, width: 80, height: 24}
+	m.reload("")
+	m.ready = true
+	return m
+}
+
+func (m *model) Init() tea.Cmd {
+	return nil
+}
+
+func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+		m.list.SetSize(m.width, m.listHeight())
+		return m, nil
+
+	case sshFinishedMsg:
+		m.status, m.isError = describeSSHResult(msg)
+		return m, nil
+
+	case tea.KeyPressMsg:
+		return m.handleKey(msg)
+	}
+
+	var cmd tea.Cmd
+	m.list, cmd = m.list.Update(msg)
+	return m, cmd
+}
+
+func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+
+	if key == "ctrl+c" {
+		return m, tea.Quit
+	}
+
+	if m.showHelp {
+		switch key {
+		case "esc", "?", "q":
+			m.showHelp = false
+		}
+		return m, nil
+	}
+
+	if m.showDetail {
+		switch key {
+		case "esc", "d":
+			m.showDetail = false
+		case "q":
+			return m, tea.Quit
+		case "j", "down":
+			if m.detailOff < m.detailMaxOffset() {
+				m.detailOff++
+			}
+		case "k", "up":
+			if m.detailOff > 0 {
+				m.detailOff--
+			}
+		case "g", "home":
+			m.detailOff = 0
+		case "G", "end":
+			m.detailOff = m.detailMaxOffset()
+		case "enter":
+			return m, m.connect()
+		case "r":
+			m.reload(m.selectedAlias())
+		case "?":
+			m.showHelp = true
+		}
+		return m, nil
+	}
+
+	// While the filter input is active every key belongs to the list.
+	if m.list.FilterState() == list.Filtering {
+		var cmd tea.Cmd
+		m.list, cmd = m.list.Update(msg)
+		return m, cmd
+	}
+
+	switch key {
+	case "q":
+		return m, tea.Quit
+
+	case "enter":
+		if m.selectedHost() != nil {
+			return m, m.connect()
+		}
+		return m, nil
+
+	case "r":
+		m.reload(m.selectedAlias())
+		return m, nil
+
+	case "d":
+		if m.selectedHost() != nil {
+			m.showDetail = true
+			m.detailOff = 0
+		}
+		return m, nil
+
+	case "?":
+		m.showHelp = true
+		return m, nil
+
+	case "esc":
+		if m.list.FilterState() != list.Unfiltered {
+			m.list.ResetFilter()
+		}
+		return m, nil
+	}
+
+	var cmd tea.Cmd
+	m.list, cmd = m.list.Update(msg)
+	return m, cmd
+}
+
+func (m *model) reload(selectAlias string) {
+	cfg, err := LoadConfig(m.cfgPath)
+	if err != nil {
+		m.cfg = &Config{Path: m.cfgPath}
+		m.status = fmt.Sprintf("load failed: %v", err)
+		m.isError = true
+	} else {
+		m.cfg = cfg
+		m.isError = false
+		m.status = ""
+	}
+	m.rebuildList(selectAlias)
+}
+
+func (m *model) rebuildList(selectAlias string) {
+	items := make([]list.Item, 0, len(m.cfg.Hosts))
+	for _, h := range m.cfg.Hosts {
+		items = append(items, hostItem{host: h, cfg: m.cfg})
+	}
+
+	delegate := list.NewDefaultDelegate()
+	delegate.SetHeight(2)
+	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.
+		BorderForeground(accentColor).
+		Foreground(accentColor)
+	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.
+		BorderForeground(accentColor).
+		Foreground(mutedColor)
+
+	if !m.ready {
+		m.list = list.New(items, delegate, m.width, m.listHeight())
+	} else {
+		m.list.SetDelegate(delegate)
+		m.list.SetItems(items)
+	}
+	m.list.SetShowTitle(false)
+	m.list.SetShowStatusBar(false)
+	m.list.SetShowHelp(false)
+	m.list.SetShowPagination(true)
+	m.list.SetFilteringEnabled(true)
+	m.list.SetStatusBarItemName("host", "hosts")
+	m.list.ResetFilter()
+
+	if selectAlias != "" {
+		for i, h := range m.cfg.Hosts {
+			if h.Alias == selectAlias {
+				m.list.Select(i)
+				break
+			}
+		}
+	}
+	m.list.SetSize(m.width, m.listHeight())
+}
+
+func (m *model) listHeight() int {
+	h := m.height - 6
+	if h < 1 {
+		h = 1
+	}
+	return h
+}
+
+func (m *model) selectedHost() *Host {
+	it := m.list.SelectedItem()
+	if it == nil {
+		return nil
+	}
+	hi, ok := it.(hostItem)
+	if !ok {
+		return nil
+	}
+	return hi.host
+}
+
+func (m *model) selectedAlias() string {
+	if h := m.selectedHost(); h != nil {
+		return h.Alias
+	}
+	return ""
+}
+
+func (m *model) connect() tea.Cmd {
+	h := m.selectedHost()
+	if h == nil {
+		return nil
+	}
+	m.status = "connecting to " + h.Alias + "…"
+	m.isError = false
+	return connectCmd(m.cfgPath, h.Alias)
+}
+
+func (m *model) detailMaxOffset() int {
+	bodyH := m.height - 6
+	if bodyH < 1 {
+		bodyH = 1
+	}
+	max := len(m.detailLines()) - bodyH
+	if max < 0 {
+		max = 0
+	}
+	return max
+}
+
+type hostItem struct {
+	host *Host
+	cfg  *Config
+}
+
+func (i hostItem) Title() string {
+	return i.host.Alias
+}
+
+func (i hostItem) Description() string {
+	user, host, port := i.cfg.Effective(i.host)
+	desc := fmt.Sprintf("%s@%s:%s", user, host, port)
+	if key := i.cfg.IdentityFile(i.host); key != "" {
+		desc += "  ·  " + shortPath(key)
+	}
+	return desc
+}
+
+func (i hostItem) FilterValue() string {
+	user, host, port := i.cfg.Effective(i.host)
+	return strings.Join([]string{
+		i.host.Alias,
+		host,
+		user,
+		port,
+		i.cfg.IdentityFile(i.host),
+	}, " ")
+}
