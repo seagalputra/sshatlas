@@ -25,10 +25,18 @@ func (m *model) View() tea.View {
 		body = m.listView()
 	}
 
-	v := tea.NewView(body)
+	v := tea.NewView(pageStyle.Render(body))
 	v.AltScreen = true
 	v.WindowTitle = "sshm"
 	return v
+}
+
+func (m *model) contentWidth() int {
+	return max(m.width-2*pagePadX, 1)
+}
+
+func (m *model) contentHeight() int {
+	return max(m.height-pagePadTop-pagePadBottom, 1)
 }
 
 func (m *model) listView() string {
@@ -61,7 +69,7 @@ func (m *model) headerView() string {
 		line2 += errorStyle.Render("  ·  " + m.status)
 	}
 
-	return fitLine(line1, m.width) + "\n" + fitLine(line2, m.width)
+	return fitLine(line1, m.contentWidth()) + "\n" + fitLine(line2, m.contentWidth())
 }
 
 func (m *model) footerView() string {
@@ -74,14 +82,14 @@ func (m *model) footerView() string {
 	for _, k := range keys {
 		parts = append(parts, keyStyle.Render(k.key)+dimStyle.Render(" "+k.desc))
 	}
-	line := fitLine(strings.Join(parts, dimStyle.Render("  ·  ")), m.width)
+	line := fitLine(strings.Join(parts, dimStyle.Render("  ·  ")), m.contentWidth())
 
 	return line
 }
 
 func (m *model) detailBodyHeight() int {
 	// header (2) + blank + body + blank + footer (1) = height, like the list view.
-	return max(m.height-5, 1)
+	return max(m.contentHeight()-5, 1)
 }
 
 func (m *model) detailView() string {
@@ -104,7 +112,7 @@ func (m *model) detailView() string {
 
 	rendered := make([]string, 0, bodyH)
 	for _, line := range lines[off:end] {
-		rendered = append(rendered, fitLine(line, m.width))
+		rendered = append(rendered, fitLine(line, m.contentWidth()))
 	}
 	for len(rendered) < bodyH {
 		rendered = append(rendered, "")
@@ -200,7 +208,7 @@ func (m *model) helpView() string {
 		lines = append(lines, "")
 	}
 	for i, line := range lines {
-		lines[i] = fitLine(line, m.width)
+		lines[i] = fitLine(line, m.contentWidth())
 	}
 
 	return m.headerView() + "\n\n" + strings.Join(lines, "\n") + "\n\n" + m.footerView()

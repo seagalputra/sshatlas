@@ -39,7 +39,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.list.SetSize(m.width, m.listHeight())
+		m.list.SetSize(m.contentWidth(), m.listHeight())
 		return m, nil
 
 	case sshFinishedMsg:
@@ -172,7 +172,7 @@ func (m *model) rebuildList(selectAlias string) {
 		Foreground(mutedColor)
 
 	if !m.ready {
-		m.list = list.New(items, delegate, m.width, m.listHeight())
+		m.list = list.New(items, delegate, m.contentWidth(), m.listHeight())
 	} else {
 		m.list.SetDelegate(delegate)
 		m.list.SetItems(items)
@@ -193,11 +193,11 @@ func (m *model) rebuildList(selectAlias string) {
 			}
 		}
 	}
-	m.list.SetSize(m.width, m.listHeight())
+	m.list.SetSize(m.contentWidth(), m.listHeight())
 }
 
 func (m *model) listHeight() int {
-	return max(m.height-5, 1)
+	return max(m.contentHeight()-5, 1)
 }
 
 func (m *model) selectedHost() *Host {
