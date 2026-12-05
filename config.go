@@ -8,10 +8,8 @@ import (
 
 // Option is a single key/value pair from an SSH config file.
 type Option struct {
-	Key    string
-	Value  string
-	Source string
-	Line   int
+	Key   string
+	Value string
 }
 
 // Host is a concrete SSH host alias.
@@ -20,7 +18,6 @@ type Host struct {
 	Patterns []string
 	Options  []Option
 	Source   string
-	Line     int
 	Included bool
 }
 
