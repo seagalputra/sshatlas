@@ -16,7 +16,6 @@ type hostBlock struct {
 	patterns []string
 	options  []Option
 	source   string
-	line     int
 }
 
 func loadFile(cfg *Config, path, includeBase string, depth int, active map[string]bool) {
@@ -56,8 +55,7 @@ func loadFile(cfg *Config, path, includeBase string, depth int, active map[strin
 		block = nil
 	}
 
-	for i, raw := range strings.Split(string(data), "\n") {
-		lineNo := i + 1
+	for _, raw := range strings.Split(string(data), "\n") {
 		line := strings.TrimSuffix(raw, "\r")
 		line = stripInlineComment(line)
 		key, rest, ok := parseDirective(line)
@@ -71,10 +69,10 @@ func loadFile(cfg *Config, path, includeBase string, depth int, active map[strin
 			inMatch = false
 			patterns := splitFields(rest)
 			if len(patterns) == 0 {
-				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s:%d: Host directive has no patterns", shortPath(abs), lineNo))
+				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s: Host directive has no patterns", shortPath(abs)))
 				continue
 			}
-			block = &hostBlock{patterns: patterns, source: abs, line: lineNo}
+			block = &hostBlock{patterns: patterns, source: abs}
 
 		case strings.EqualFold(key, "Match"):
 			finish()
@@ -82,13 +80,13 @@ func loadFile(cfg *Config, path, includeBase string, depth int, active map[strin
 
 		case strings.EqualFold(key, "Include"):
 			if block != nil || inMatch {
-				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s:%d: Include inside Host/Match is ignored for listing", shortPath(abs), lineNo))
+				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s: Include inside Host/Match is ignored for listing", shortPath(abs)))
 				continue
 			}
-			expandIncludes(cfg, rest, includeBase, depth, active, abs, lineNo)
+			expandIncludes(cfg, rest, includeBase, depth, active, abs)
 
 		default:
-			opt := Option{Key: key, Value: unquote(rest), Source: abs, Line: lineNo}
+			opt := Option{Key: key, Value: unquote(rest)}
 			switch {
 			case block != nil:
 				block.options = append(block.options, opt)
@@ -112,7 +110,6 @@ func finalizeBlock(cfg *Config, b *hostBlock) {
 			Patterns: b.patterns,
 			Options:  b.options,
 			Source:   b.source,
-			Line:     b.line,
 			Included: b.source != cfg.Path,
 		})
 	}
@@ -125,7 +122,7 @@ func isPattern(s string) bool {
 	return s == "" || strings.ContainsAny(s, "*?![]")
 }
 
-func expandIncludes(cfg *Config, raw, includeBase string, depth int, active map[string]bool, source string, line int) {
+func expandIncludes(cfg *Config, raw, includeBase string, depth int, active map[string]bool, source string) {
 	home, _ := os.UserHomeDir()
 	for _, token := range splitFields(raw) {
 		p := unquote(token)
@@ -149,12 +146,12 @@ func expandIncludes(cfg *Config, raw, includeBase string, depth int, active map[
 
 		matches, err := filepath.Glob(p)
 		if err != nil {
-			cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s:%d: bad Include pattern %q: %v", shortPath(source), line, p, err))
+			cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s: bad Include pattern %q: %v", shortPath(source), p, err))
 			continue
 		}
 		if len(matches) == 0 {
 			if !hasGlobMeta(p) {
-				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s:%d: Include %q not found", shortPath(source), line, shortPath(p)))
+				cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s: Include %q not found", shortPath(source), shortPath(p)))
 			}
 			continue
 		}
@@ -175,8 +172,8 @@ func dedupeHosts(cfg *Config) {
 	for _, h := range cfg.Hosts {
 		if prev, ok := seen[h.Alias]; ok {
 			cfg.Warnings = append(cfg.Warnings, fmt.Sprintf(
-				"duplicate host %q at %s:%d ignored (first defined at %s:%d)",
-				h.Alias, shortPath(h.Source), h.Line, shortPath(prev.Source), prev.Line,
+				"duplicate host %q at %s ignored (first defined at %s)",
+				h.Alias, shortPath(h.Source), shortPath(prev.Source),
 			))
 			continue
 		}

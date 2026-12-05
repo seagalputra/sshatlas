@@ -148,7 +148,6 @@ func (m *model) detailLines() []string {
 	}
 
 	add("alias", h.Alias)
-	add("source", fmt.Sprintf("%s:%d", shortPath(h.Source), h.Line))
 	if len(h.Patterns) > 1 {
 		add("patterns", strings.Join(h.Patterns, ", "))
 	}
