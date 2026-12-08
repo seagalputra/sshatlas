@@ -1,9 +1,25 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/seagalputra/sshatlas/internal/sshconfig"
 )
+
+func writeTemp(t *testing.T, dir, name, content string) string {
+	t.Helper()
+	p := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
 
 func TestHostItemPresentation(t *testing.T) {
 	dir := t.TempDir()
@@ -14,7 +30,10 @@ func TestHostItemPresentation(t *testing.T) {
     IdentityFile ~/.ssh/id_ed25519
 `)
 
-	cfg, err := loadConfig(root, dir)
+	loader := sshconfig.Loader{
+		IncludeBase: dir,
+	}
+	cfg, err := loader.Load(root)
 	if err != nil {
 		t.Fatal(err)
 	}

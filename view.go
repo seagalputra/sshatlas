@@ -6,6 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/seagalputra/sshatlas/internal/sshconfig"
 )
 
 func (m *model) View() tea.View {
@@ -57,7 +59,7 @@ func (m *model) headerView() string {
 	}
 
 	line := onHeader(titleStyle).Render("sshatlas") +
-		onHeader(dimStyle).Render("  |  "+shortPath(m.cfgPath)) +
+		onHeader(dimStyle).Render("  |  "+sshconfig.ShortenPath(m.cfgPath)) +
 		onHeader(dimStyle).Render(fmt.Sprintf("  |  %d hosts", hosts))
 	if warnings > 0 {
 		line += onHeader(warnStyle).Render(fmt.Sprintf("  |  %d warnings", warnings))
@@ -102,8 +104,8 @@ func (m *model) detailView() string {
 	bodyH := m.detailBodyHeight()
 
 	off := m.detailOff
-	if max := m.detailMaxOffset(); off > max {
-		off = max
+	if maxOff := m.detailMaxOffset(); off > maxOff {
+		off = maxOff
 	}
 	if off < 0 {
 		off = 0
@@ -130,7 +132,7 @@ func (m *model) detailLines() []string {
 	inherited := m.cfg.Inherited(h)
 
 	keyWidth := 12
-	for _, o := range append(append([]Option{}, h.Options...), inherited...) {
+	for _, o := range append(append([]sshconfig.Option{}, h.Options...), inherited...) {
 		if len(o.Key) > keyWidth {
 			keyWidth = len(o.Key)
 		}
@@ -152,8 +154,8 @@ func (m *model) detailLines() []string {
 		add("patterns", strings.Join(h.Patterns, ", "))
 	}
 
-	user, hostname, port := m.cfg.Effective(h)
-	add("effective", fmt.Sprintf("%s@%s:%s", user, hostname, port))
+	ep := m.cfg.Effective(h)
+	add("effective", fmt.Sprintf("%s@%s:%s", ep.User, ep.Hostname, ep.Port))
 
 	lines = append(lines, "", dimStyle.Render("options"))
 	if len(h.Options) == 0 {
@@ -179,15 +181,15 @@ func (m *model) helpView() string {
 		"",
 	}
 	for _, k := range []keyHelp{
-		{"enter", "connect to the selected host"},
-		{"/", "filter hosts (alias, host, user, port)"},
-		{"esc", "clear filter / close panel"},
-		{"d", "show every option for the selected host"},
-		{"r", "reload the config from disk"},
-		{"j/k", "move / scroll"},
-		{"g/G", "jump to top / bottom"},
-		{"?", "toggle this help"},
-		{"q", "quit"},
+		{key: "enter", desc: "connect to the selected host"},
+		{key: "/", desc: "filter hosts (alias, host, user, port)"},
+		{key: "esc", desc: "clear filter / close panel"},
+		{key: "d", desc: "show every option for the selected host"},
+		{key: "r", desc: "reload the config from disk"},
+		{key: "j/k", desc: "move / scroll"},
+		{key: "g/G", desc: "jump to top / bottom"},
+		{key: "?", desc: "toggle this help"},
+		{key: "q", desc: "quit"},
 	} {
 		lines = append(lines, keyStyle.Render(fmt.Sprintf("%-8s", k.key))+dimStyle.Render(k.desc))
 	}
@@ -195,7 +197,7 @@ func (m *model) helpView() string {
 	if m.cfg != nil && len(m.cfg.Warnings) > 0 {
 		lines = append(lines, "", warnStyle.Render(fmt.Sprintf("warnings (%d)", len(m.cfg.Warnings))))
 		for _, w := range m.cfg.Warnings {
-			lines = append(lines, warnStyle.Render("  • "+w))
+			lines = append(lines, warnStyle.Render("  • "+w.Error()))
 		}
 	}
 
