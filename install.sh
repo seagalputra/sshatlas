@@ -2,7 +2,7 @@
 # Install sshatlas from GitHub releases.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/install.sh | sh
 #
 # Environment variables:
 #   VERSION                release version to install (default: latest), with or without "v"

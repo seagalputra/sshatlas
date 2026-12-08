@@ -12,7 +12,7 @@ filter them, shows every option of a selected host, and hands the terminal to
 ### Script
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/seagalputra/sshatlas/main/install.sh | sh
 ```
 
 The installer resolves the latest GitHub release and verifies its SHA-256
