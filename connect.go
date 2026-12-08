@@ -21,9 +21,15 @@ func connectCmd(configPath, alias string) tea.Cmd {
 	}
 	args = append(args, alias)
 
+	// #nosec G204 -- ssh is a fixed binary, exec.Command does not use a
+	// shell, and an alias starting with "-" is placed after "--" so ssh
+	// cannot parse it as an option.
 	cmd := exec.Command("ssh", args...)
 	return tea.ExecProcess(cmd, func(err error) tea.Msg {
-		return sshFinishedMsg{alias: alias, err: err}
+		return sshFinishedMsg{
+			alias: alias,
+			err:   err,
+		}
 	})
 }
 
@@ -32,8 +38,8 @@ func describeSSHResult(m sshFinishedMsg) (string, bool) {
 		return fmt.Sprintf("disconnected from %s", m.alias), false
 	}
 
-	var execErr *exec.Error
-	if errors.As(m.err, &execErr) && errors.Is(execErr.Err, exec.ErrNotFound) {
+	execErr, ok := errors.AsType[*exec.Error](m.err)
+	if ok && errors.Is(execErr.Err, exec.ErrNotFound) {
 		return "ssh binary not found in PATH", true
 	}
 

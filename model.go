@@ -7,11 +7,13 @@ import (
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/seagalputra/sshatlas/internal/sshconfig"
 )
 
 type model struct {
 	cfgPath string
-	cfg     *Config
+	cfg     *sshconfig.Config
 	list    list.Model
 	width   int
 	height  int
@@ -26,7 +28,11 @@ type model struct {
 }
 
 func newModel(cfgPath string) *model {
-	m := &model{cfgPath: cfgPath, width: 80, height: 24}
+	m := &model{
+		cfgPath: cfgPath,
+		width:   80,
+		height:  24,
+	}
 	m.reload("")
 	m.ready = true
 	return m
@@ -64,49 +70,59 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.showHelp {
-		switch key {
-		case "esc", "?", "q":
-			m.showHelp = false
-		}
-		return m, nil
+		return m.handleHelpKey(key)
 	}
 
 	if m.showDetail {
-		switch key {
-		case "esc", "d":
-			m.showDetail = false
-		case "q":
-			return m, tea.Quit
-		case "j", "down":
-			if m.detailOff < m.detailMaxOffset() {
-				m.detailOff++
-			}
-		case "k", "up":
-			if m.detailOff > 0 {
-				m.detailOff--
-			}
-		case "g", "home":
-			m.detailOff = 0
-		case "G", "end":
-			m.detailOff = m.detailMaxOffset()
-		case "enter":
-			return m, m.connect()
-		case "r":
-			m.reload(m.selectedAlias())
-		case "?":
-			m.showHelp = true
-		}
-		return m, nil
+		return m.handleDetailKey(key)
 	}
 
 	// While the filter input is active every key belongs to the list.
 	if m.list.FilterState() == list.Filtering {
-		var cmd tea.Cmd
-		m.list, cmd = m.list.Update(msg)
-		return m, cmd
+		return m.updateList(msg)
 	}
 
+	return m.handleListKey(msg)
+}
+
+func (m *model) handleHelpKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
+	case "esc", "?", "q":
+		m.showHelp = false
+	}
+	return m, nil
+}
+
+func (m *model) handleDetailKey(key string) (tea.Model, tea.Cmd) {
+	switch key {
+	case "esc", "d":
+		m.showDetail = false
+	case "q":
+		return m, tea.Quit
+	case "j", "down":
+		if m.detailOff < m.detailMaxOffset() {
+			m.detailOff++
+		}
+	case "k", "up":
+		if m.detailOff > 0 {
+			m.detailOff--
+		}
+	case "g", "home":
+		m.detailOff = 0
+	case "G", "end":
+		m.detailOff = m.detailMaxOffset()
+	case "enter":
+		return m, m.connect()
+	case "r":
+		m.reload(m.selectedAlias())
+	case "?":
+		m.showHelp = true
+	}
+	return m, nil
+}
+
+func (m *model) handleListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
 	case "q":
 		return m, tea.Quit
 
@@ -138,15 +154,21 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	return m.updateList(msg)
+}
+
+func (m *model) updateList(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	return m, cmd
 }
 
 func (m *model) reload(selectAlias string) {
-	cfg, err := LoadConfig(m.cfgPath)
+	cfg, err := sshconfig.Load(m.cfgPath)
 	if err != nil {
-		m.cfg = &Config{Path: m.cfgPath}
+		m.cfg = &sshconfig.Config{
+			Path: m.cfgPath,
+		}
 		m.status = fmt.Sprintf("load failed: %v", err)
 		m.isError = true
 	} else {
@@ -160,7 +182,10 @@ func (m *model) reload(selectAlias string) {
 func (m *model) rebuildList(selectAlias string) {
 	items := make([]list.Item, 0, len(m.cfg.Hosts))
 	for _, h := range m.cfg.Hosts {
-		items = append(items, hostItem{host: h, cfg: m.cfg})
+		items = append(items, hostItem{
+			host: h,
+			cfg:  m.cfg,
+		})
 	}
 
 	delegate := list.NewDefaultDelegate()
@@ -240,7 +265,7 @@ func (m *model) listHeight() int {
 	return max(m.contentHeight()-6, 1)
 }
 
-func (m *model) selectedHost() *Host {
+func (m *model) selectedHost() *sshconfig.Host {
 	it := m.list.SelectedItem()
 	if it == nil {
 		return nil
@@ -271,16 +296,16 @@ func (m *model) connect() tea.Cmd {
 
 func (m *model) detailMaxOffset() int {
 	bodyH := m.detailBodyHeight()
-	max := len(m.detailLines()) - bodyH
-	if max < 0 {
-		max = 0
+	maxOff := len(m.detailLines()) - bodyH
+	if maxOff < 0 {
+		maxOff = 0
 	}
-	return max
+	return maxOff
 }
 
 type hostItem struct {
-	host *Host
-	cfg  *Config
+	host *sshconfig.Host
+	cfg  *sshconfig.Config
 }
 
 func (i hostItem) Title() string {
@@ -288,17 +313,17 @@ func (i hostItem) Title() string {
 }
 
 func (i hostItem) Description() string {
-	user, host, port := i.cfg.Effective(i.host)
-	return fmt.Sprintf("%s@%s:%s", user, host, port)
+	ep := i.cfg.Effective(i.host)
+	return fmt.Sprintf("%s@%s:%s", ep.User, ep.Hostname, ep.Port)
 }
 
 func (i hostItem) FilterValue() string {
-	user, host, port := i.cfg.Effective(i.host)
+	ep := i.cfg.Effective(i.host)
 	return strings.Join([]string{
 		i.host.Alias,
-		host,
-		user,
-		port,
+		ep.Hostname,
+		ep.User,
+		ep.Port,
 		i.cfg.IdentityFile(i.host),
 	}, " ")
 }

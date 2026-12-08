@@ -1,3 +1,4 @@
+// Command sshatlas is a TUI atlas for your SSH config.
 package main
 
 import (

@@ -36,10 +36,10 @@ vet:
 	go vet ./...
 
 lint:
-	golangci-lint run
+	golangci-lint run ./...
 
 fmt:
-	gofmt -w *.go
+	golangci-lint fmt
 	nixfmt flake.nix
 
 nix-build:

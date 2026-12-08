@@ -6,19 +6,55 @@ type keyHelp struct {
 }
 
 var listKeys = []keyHelp{
-	{"enter", "connect"},
-	{"/", "filter"},
-	{"esc", "clear filter"},
-	{"d", "details"},
-	{"r", "reload"},
-	{"?", "help"},
-	{"q", "quit"},
+	{
+		key:  "enter",
+		desc: "connect",
+	},
+	{
+		key:  "/",
+		desc: "filter",
+	},
+	{
+		key:  "esc",
+		desc: "clear filter",
+	},
+	{
+		key:  "d",
+		desc: "details",
+	},
+	{
+		key:  "r",
+		desc: "reload",
+	},
+	{
+		key:  "?",
+		desc: "help",
+	},
+	{
+		key:  "q",
+		desc: "quit",
+	},
 }
 
 var detailKeys = []keyHelp{
-	{"enter", "connect"},
-	{"j/k", "scroll"},
-	{"d/esc", "back"},
-	{"r", "reload"},
-	{"q", "quit"},
+	{
+		key:  "enter",
+		desc: "connect",
+	},
+	{
+		key:  "j/k",
+		desc: "scroll",
+	},
+	{
+		key:  "d/esc",
+		desc: "back",
+	},
+	{
+		key:  "r",
+		desc: "reload",
+	},
+	{
+		key:  "q",
+		desc: "quit",
+	},
 }
