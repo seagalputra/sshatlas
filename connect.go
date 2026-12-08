@@ -26,7 +26,10 @@ func connectCmd(configPath, alias string) tea.Cmd {
 	// cannot parse it as an option.
 	cmd := exec.Command("ssh", args...)
 	return tea.ExecProcess(cmd, func(err error) tea.Msg {
-		return sshFinishedMsg{alias: alias, err: err}
+		return sshFinishedMsg{
+			alias: alias,
+			err:   err,
+		}
 	})
 }
 

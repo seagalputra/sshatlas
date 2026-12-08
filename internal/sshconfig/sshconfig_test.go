@@ -94,7 +94,12 @@ Host gamma
 	if v, ok := alpha.First("IdentityFile"); !ok || v != "~/.ssh/key one" {
 		t.Fatalf("alpha identity = %q, %v", v, ok)
 	}
-	if ep := cfg.Effective(alpha); ep != (Endpoint{User: "alice", Hostname: "10.0.0.1", Port: "2222"}) {
+	wantAlpha := Endpoint{
+		User:     "alice",
+		Hostname: "10.0.0.1",
+		Port:     "2222",
+	}
+	if ep := cfg.Effective(alpha); ep != wantAlpha {
 		t.Fatalf("alpha effective = %+v", ep)
 	}
 

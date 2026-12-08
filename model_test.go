@@ -38,7 +38,10 @@ func TestHostItemPresentation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	item := hostItem{host: cfg.Hosts[0], cfg: cfg}
+	item := hostItem{
+		host: cfg.Hosts[0],
+		cfg:  cfg,
+	}
 
 	if item.Title() != "prod" {
 		t.Fatalf("title = %q", item.Title())
@@ -54,7 +57,9 @@ func TestHostItemPresentation(t *testing.T) {
 }
 
 func TestDescribeSSHResult(t *testing.T) {
-	msg, isErr := describeSSHResult(sshFinishedMsg{alias: "prod"})
+	msg, isErr := describeSSHResult(sshFinishedMsg{
+		alias: "prod",
+	})
 	if isErr {
 		t.Fatal("clean exit should not be an error")
 	}

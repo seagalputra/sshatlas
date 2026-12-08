@@ -181,15 +181,42 @@ func (m *model) helpView() string {
 		"",
 	}
 	for _, k := range []keyHelp{
-		{key: "enter", desc: "connect to the selected host"},
-		{key: "/", desc: "filter hosts (alias, host, user, port)"},
-		{key: "esc", desc: "clear filter / close panel"},
-		{key: "d", desc: "show every option for the selected host"},
-		{key: "r", desc: "reload the config from disk"},
-		{key: "j/k", desc: "move / scroll"},
-		{key: "g/G", desc: "jump to top / bottom"},
-		{key: "?", desc: "toggle this help"},
-		{key: "q", desc: "quit"},
+		{
+			key:  "enter",
+			desc: "connect to the selected host",
+		},
+		{
+			key:  "/",
+			desc: "filter hosts (alias, host, user, port)",
+		},
+		{
+			key:  "esc",
+			desc: "clear filter / close panel",
+		},
+		{
+			key:  "d",
+			desc: "show every option for the selected host",
+		},
+		{
+			key:  "r",
+			desc: "reload the config from disk",
+		},
+		{
+			key:  "j/k",
+			desc: "move / scroll",
+		},
+		{
+			key:  "g/G",
+			desc: "jump to top / bottom",
+		},
+		{
+			key:  "?",
+			desc: "toggle this help",
+		},
+		{
+			key:  "q",
+			desc: "quit",
+		},
 	} {
 		lines = append(lines, keyStyle.Render(fmt.Sprintf("%-8s", k.key))+dimStyle.Render(k.desc))
 	}

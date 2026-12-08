@@ -92,7 +92,9 @@ func (l Loader) Load(path string) (*Config, error) {
 	}
 
 	l = l.withDefaults()
-	cfg := &Config{Path: abs}
+	cfg := &Config{
+		Path: abs,
+	}
 	p := parser{
 		cfg:    cfg,
 		loader: l,

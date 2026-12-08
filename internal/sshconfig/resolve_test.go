@@ -6,11 +6,22 @@ import (
 )
 
 func TestHostFirstAll(t *testing.T) {
-	h := &Host{Options: []Option{
-		{Key: "User", Value: "alice"},
-		{Key: "Port", Value: "2200"},
-		{Key: "User", Value: "bob"},
-	}}
+	h := &Host{
+		Options: []Option{
+			{
+				Key:   "User",
+				Value: "alice",
+			},
+			{
+				Key:   "Port",
+				Value: "2200",
+			},
+			{
+				Key:   "User",
+				Value: "bob",
+			},
+		},
+	}
 
 	if v, ok := h.First("user"); !ok || v != "alice" {
 		t.Fatalf("First = %q, %v", v, ok)
@@ -27,12 +38,30 @@ func TestHostFirstAll(t *testing.T) {
 }
 
 func TestConfigFirst(t *testing.T) {
-	cfg := &Config{Defaults: []Option{
-		{Key: "User", Value: "default"},
-		{Key: "Port", Value: "2200"},
-		{Key: "IdentityFile", Value: "~/.ssh/id_default"},
-	}}
-	h := &Host{Options: []Option{{Key: "user", Value: "host"}}}
+	cfg := &Config{
+		Defaults: []Option{
+			{
+				Key:   "User",
+				Value: "default",
+			},
+			{
+				Key:   "Port",
+				Value: "2200",
+			},
+			{
+				Key:   "IdentityFile",
+				Value: "~/.ssh/id_default",
+			},
+		},
+	}
+	h := &Host{
+		Options: []Option{
+			{
+				Key:   "user",
+				Value: "host",
+			},
+		},
+	}
 
 	if v, ok := cfg.First(h, "USER"); !ok || v != "host" {
 		t.Fatalf("host value = %q, %v", v, ok)
@@ -48,75 +77,175 @@ func TestConfigFirst(t *testing.T) {
 	}
 }
 
-func TestEffective(t *testing.T) {
-	t.Run("explicit values", func(t *testing.T) {
-		cfg := &Config{}
-		h := &Host{Alias: "prod", Options: []Option{
-			{Key: "User", Value: "deploy"},
-			{Key: "HostName", Value: "10.0.0.1"},
-			{Key: "Port", Value: "2222"},
-		}}
-		if got, want := cfg.Effective(h), (Endpoint{User: "deploy", Hostname: "10.0.0.1", Port: "2222"}); got != want {
-			t.Fatalf("Effective = %+v, want %+v", got, want)
-		}
-	})
+func TestEffectiveExplicit(t *testing.T) {
+	cfg := &Config{}
+	h := &Host{
+		Alias: "prod",
+		Options: []Option{
+			{
+				Key:   "User",
+				Value: "deploy",
+			},
+			{
+				Key:   "HostName",
+				Value: "10.0.0.1",
+			},
+			{
+				Key:   "Port",
+				Value: "2222",
+			},
+		},
+	}
+	want := Endpoint{
+		User:     "deploy",
+		Hostname: "10.0.0.1",
+		Port:     "2222",
+	}
+	if got := cfg.Effective(h); got != want {
+		t.Fatalf("Effective = %+v, want %+v", got, want)
+	}
+}
 
-	t.Run("defaults", func(t *testing.T) {
-		cfg := &Config{Defaults: []Option{
-			{Key: "User", Value: "default"},
-			{Key: "Port", Value: "2200"},
-		}}
-		h := &Host{Alias: "prod"}
-		if got, want := cfg.Effective(h), (Endpoint{User: "default", Hostname: "prod", Port: "2200"}); got != want {
-			t.Fatalf("Effective = %+v, want %+v", got, want)
-		}
-	})
+func TestEffectiveDefaults(t *testing.T) {
+	cfg := &Config{
+		Defaults: []Option{
+			{
+				Key:   "User",
+				Value: "default",
+			},
+			{
+				Key:   "Port",
+				Value: "2200",
+			},
+		},
+	}
+	h := &Host{
+		Alias: "prod",
+	}
+	want := Endpoint{
+		User:     "default",
+		Hostname: "prod",
+		Port:     "2200",
+	}
+	if got := cfg.Effective(h); got != want {
+		t.Fatalf("Effective = %+v, want %+v", got, want)
+	}
+}
 
-	t.Run("environment fallback", func(t *testing.T) {
+func TestEffectiveFallbacks(t *testing.T) {
+	t.Run("environment", func(t *testing.T) {
 		t.Setenv("USER", "envuser")
 		cfg := &Config{}
-		h := &Host{Alias: "prod"}
-		if got, want := cfg.Effective(h), (Endpoint{User: "envuser", Hostname: "prod", Port: "22"}); got != want {
+		h := &Host{
+			Alias: "prod",
+		}
+		want := Endpoint{
+			User:     "envuser",
+			Hostname: "prod",
+			Port:     "22",
+		}
+		if got := cfg.Effective(h); got != want {
 			t.Fatalf("Effective = %+v, want %+v", got, want)
 		}
 	})
 
-	t.Run("empty environment fallback", func(t *testing.T) {
+	t.Run("empty environment", func(t *testing.T) {
 		t.Setenv("USER", "")
 		cfg := &Config{}
-		h := &Host{Alias: "prod"}
-		if got, want := cfg.Effective(h), (Endpoint{User: "user", Hostname: "prod", Port: "22"}); got != want {
+		h := &Host{
+			Alias: "prod",
+		}
+		want := Endpoint{
+			User:     "user",
+			Hostname: "prod",
+			Port:     "22",
+		}
+		if got := cfg.Effective(h); got != want {
 			t.Fatalf("Effective = %+v, want %+v", got, want)
 		}
 	})
 
-	t.Run("empty explicit values fall back to base defaults", func(t *testing.T) {
+	t.Run("empty explicit values", func(t *testing.T) {
 		t.Setenv("USER", "envuser")
-		cfg := &Config{Defaults: []Option{{Key: "Port", Value: "2200"}}}
-		h := &Host{Alias: "prod", Options: []Option{
-			{Key: "User", Value: ""},
-			{Key: "HostName", Value: ""},
-			{Key: "Port", Value: ""},
-		}}
-		if got, want := cfg.Effective(h), (Endpoint{User: "envuser", Hostname: "prod", Port: "22"}); got != want {
+		cfg := &Config{
+			Defaults: []Option{
+				{
+					Key:   "Port",
+					Value: "2200",
+				},
+			},
+		}
+		h := &Host{
+			Alias: "prod",
+			Options: []Option{
+				{
+					Key:   "User",
+					Value: "",
+				},
+				{
+					Key:   "HostName",
+					Value: "",
+				},
+				{
+					Key:   "Port",
+					Value: "",
+				},
+			},
+		}
+		want := Endpoint{
+			User:     "envuser",
+			Hostname: "prod",
+			Port:     "22",
+		}
+		if got := cfg.Effective(h); got != want {
 			t.Fatalf("Effective = %+v, want %+v", got, want)
 		}
 	})
 }
 
 func TestInherited(t *testing.T) {
-	cfg := &Config{Defaults: []Option{
-		{Key: "User", Value: "default"},
-		{Key: "Port", Value: "22"},
-		{Key: "IdentityFile", Value: "~/.ssh/id_default"},
-		{Key: "Port", Value: "23"},
-	}}
-	h := &Host{Options: []Option{{Key: "User", Value: "host"}}}
+	cfg := &Config{
+		Defaults: []Option{
+			{
+				Key:   "User",
+				Value: "default",
+			},
+			{
+				Key:   "Port",
+				Value: "22",
+			},
+			{
+				Key:   "IdentityFile",
+				Value: "~/.ssh/id_default",
+			},
+			{
+				Key:   "Port",
+				Value: "23",
+			},
+		},
+	}
+	h := &Host{
+		Options: []Option{
+			{
+				Key:   "User",
+				Value: "host",
+			},
+		},
+	}
 
 	want := []Option{
-		{Key: "Port", Value: "22"},
-		{Key: "IdentityFile", Value: "~/.ssh/id_default"},
-		{Key: "Port", Value: "23"},
+		{
+			Key:   "Port",
+			Value: "22",
+		},
+		{
+			Key:   "IdentityFile",
+			Value: "~/.ssh/id_default",
+		},
+		{
+			Key:   "Port",
+			Value: "23",
+		},
 	}
 	if got := cfg.Inherited(h); !slices.Equal(got, want) {
 		t.Fatalf("Inherited = %v, want %v", got, want)

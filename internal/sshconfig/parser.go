@@ -58,7 +58,10 @@ func (p *parser) file(path string, depth int) {
 	}
 	defer func() { _ = f.Close() }()
 
-	state := &fileState{source: abs, depth: depth}
+	state := &fileState{
+		source: abs,
+		depth:  depth,
+	}
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 1<<20)
 	for sc.Scan() {
@@ -86,7 +89,10 @@ func (p *parser) parseLine(state *fileState, line string) {
 			p.warn(state.source, "host directive has no patterns")
 			return
 		}
-		state.block = &hostBlock{patterns: patterns, source: state.source}
+		state.block = &hostBlock{
+			patterns: patterns,
+			source:   state.source,
+		}
 
 	case strings.EqualFold(key, "Match"):
 		p.finishBlock(state)
@@ -100,7 +106,10 @@ func (p *parser) parseLine(state *fileState, line string) {
 		p.expandIncludes(rest, state.source, state.depth)
 
 	default:
-		opt := Option{Key: key, Value: unquote(rest)}
+		opt := Option{
+			Key:   key,
+			Value: unquote(rest),
+		}
 		switch {
 		case state.block != nil:
 			state.block.options = append(state.block.options, opt)

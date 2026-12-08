@@ -28,7 +28,11 @@ type model struct {
 }
 
 func newModel(cfgPath string) *model {
-	m := &model{cfgPath: cfgPath, width: 80, height: 24}
+	m := &model{
+		cfgPath: cfgPath,
+		width:   80,
+		height:  24,
+	}
 	m.reload("")
 	m.ready = true
 	return m
@@ -162,7 +166,9 @@ func (m *model) updateList(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *model) reload(selectAlias string) {
 	cfg, err := sshconfig.Load(m.cfgPath)
 	if err != nil {
-		m.cfg = &sshconfig.Config{Path: m.cfgPath}
+		m.cfg = &sshconfig.Config{
+			Path: m.cfgPath,
+		}
 		m.status = fmt.Sprintf("load failed: %v", err)
 		m.isError = true
 	} else {
@@ -176,7 +182,10 @@ func (m *model) reload(selectAlias string) {
 func (m *model) rebuildList(selectAlias string) {
 	items := make([]list.Item, 0, len(m.cfg.Hosts))
 	for _, h := range m.cfg.Hosts {
-		items = append(items, hostItem{host: h, cfg: m.cfg})
+		items = append(items, hostItem{
+			host: h,
+			cfg:  m.cfg,
+		})
 	}
 
 	delegate := list.NewDefaultDelegate()
