@@ -5,9 +5,11 @@ connecting to hosts in an OpenSSH config.
 
 ## Layout
 
-- `main.go`, `model.go`, `view.go`, `connect.go`, `keys.go`, `styles.go` —
-  TUI entrypoint, state, rendering, and SSH process handling.
-- `internal/sshconfig/` — `ssh_config` lexer, parser, include resolution.
+- `main.go` — version flag and composition root; wires the store into the TUI.
+- `internal/ssh/` — OpenSSH client knowledge: lexer, parser, include
+  resolution, config editing, and the `ssh` command invocation.
+- `internal/tui/` — Bubble Tea model, popups, rendering, key handling, and SSH
+  process execution.
 - `Makefile`, `flake.nix` — build and development tooling.
 
 ## Commands

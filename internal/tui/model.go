@@ -1,4 +1,4 @@
-package main
+package tui
 
 import (
 	"fmt"
@@ -8,28 +8,38 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/seagalputra/sshatlas/internal/sshconfig"
+	"github.com/seagalputra/sshatlas/internal/ssh"
 )
 
-type model struct {
+type hostStore interface {
+	Load() (*ssh.Config, error)
+	Create(ssh.HostInput) error
+	Update(alias string, in ssh.HostInput) error
+	Delete(alias string) error
+}
+
+// Model is the Bubble Tea model for the host list.
+type Model struct {
 	cfgPath string
-	cfg     *sshconfig.Config
+	store   hostStore
+	cfg     *ssh.Config
 	list    list.Model
 	width   int
 	height  int
 	ready   bool
 
-	showDetail bool
-	showHelp   bool
-	detailOff  int
+	showHelp bool
+	popup    *popup
 
 	status  string
 	isError bool
 }
 
-func newModel(cfgPath string) *model {
-	m := &model{
+// New returns a model backed by store for the config at cfgPath.
+func New(store hostStore, cfgPath string) *Model {
+	m := &Model{
 		cfgPath: cfgPath,
+		store:   store,
 		width:   80,
 		height:  24,
 	}
@@ -38,135 +48,44 @@ func newModel(cfgPath string) *model {
 	return m
 }
 
-func (m *model) Init() tea.Cmd {
+// Init implements tea.Model.
+func (m *Model) Init() tea.Cmd {
 	return nil
 }
 
-func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+// Update implements tea.Model.
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.list.SetSize(m.contentWidth(), m.listHeight())
+		m.resizePopupInputs()
 		return m, nil
 
 	case sshFinishedMsg:
-		m.status, m.isError = describeSSHResult(msg)
+		m.status, m.isError = ssh.DescribeResult(msg.alias, msg.err)
 		return m, nil
+
+	case writeResultMsg:
+		return m.handleWriteResult(msg)
 
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	}
 
+	if m.popup != nil {
+		return m, m.updatePopupMsg(msg)
+	}
+
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	return m, cmd
 }
 
-func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	key := msg.String()
-
-	if key == "ctrl+c" {
-		return m, tea.Quit
-	}
-
-	if m.showHelp {
-		return m.handleHelpKey(key)
-	}
-
-	if m.showDetail {
-		return m.handleDetailKey(key)
-	}
-
-	// While the filter input is active every key belongs to the list.
-	if m.list.FilterState() == list.Filtering {
-		return m.updateList(msg)
-	}
-
-	return m.handleListKey(msg)
-}
-
-func (m *model) handleHelpKey(key string) (tea.Model, tea.Cmd) {
-	switch key {
-	case "esc", "?", "q":
-		m.showHelp = false
-	}
-	return m, nil
-}
-
-func (m *model) handleDetailKey(key string) (tea.Model, tea.Cmd) {
-	switch key {
-	case "esc", "d":
-		m.showDetail = false
-	case "q":
-		return m, tea.Quit
-	case "j", "down":
-		if m.detailOff < m.detailMaxOffset() {
-			m.detailOff++
-		}
-	case "k", "up":
-		if m.detailOff > 0 {
-			m.detailOff--
-		}
-	case "g", "home":
-		m.detailOff = 0
-	case "G", "end":
-		m.detailOff = m.detailMaxOffset()
-	case "enter":
-		return m, m.connect()
-	case "r":
-		m.reload(m.selectedAlias())
-	case "?":
-		m.showHelp = true
-	}
-	return m, nil
-}
-
-func (m *model) handleListKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "q":
-		return m, tea.Quit
-
-	case "enter":
-		if m.selectedHost() != nil {
-			return m, m.connect()
-		}
-		return m, nil
-
-	case "r":
-		m.reload(m.selectedAlias())
-		return m, nil
-
-	case "d":
-		if m.selectedHost() != nil {
-			m.showDetail = true
-			m.detailOff = 0
-		}
-		return m, nil
-
-	case "?":
-		m.showHelp = true
-		return m, nil
-
-	case "esc":
-		if m.list.FilterState() != list.Unfiltered {
-			m.list.ResetFilter()
-		}
-		return m, nil
-	}
-
-	return m.updateList(msg)
-}
-
-func (m *model) updateList(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var cmd tea.Cmd
-	m.list, cmd = m.list.Update(msg)
-	return m, cmd
-}
-
-func (m *model) reload(selectAlias string) {
-	cfg, err := sshconfig.Load(m.cfgPath)
+func (m *Model) reload(selectAlias string) {
+	cfg, err := m.store.Load()
 	if err != nil {
-		m.cfg = &sshconfig.Config{
+		m.cfg = &ssh.Config{
 			Path: m.cfgPath,
 		}
 		m.status = fmt.Sprintf("load failed: %v", err)
@@ -179,7 +98,7 @@ func (m *model) reload(selectAlias string) {
 	m.rebuildList(selectAlias)
 }
 
-func (m *model) rebuildList(selectAlias string) {
+func (m *Model) rebuildList(selectAlias string) {
 	items := make([]list.Item, 0, len(m.cfg.Hosts))
 	for _, h := range m.cfg.Hosts {
 		items = append(items, hostItem{
@@ -261,11 +180,11 @@ func themeList(l *list.Model) {
 	l.FilterInput.SetStyles(filter)
 }
 
-func (m *model) listHeight() int {
+func (m *Model) listHeight() int {
 	return max(m.contentHeight()-6, 1)
 }
 
-func (m *model) selectedHost() *sshconfig.Host {
+func (m *Model) selectedHost() *ssh.Host {
 	it := m.list.SelectedItem()
 	if it == nil {
 		return nil
@@ -277,15 +196,18 @@ func (m *model) selectedHost() *sshconfig.Host {
 	return hi.host
 }
 
-func (m *model) selectedAlias() string {
+func (m *Model) selectedAlias() string {
 	if h := m.selectedHost(); h != nil {
 		return h.Alias
 	}
 	return ""
 }
 
-func (m *model) connect() tea.Cmd {
-	h := m.selectedHost()
+func (m *Model) connect() tea.Cmd {
+	return m.connectHost(m.selectedHost())
+}
+
+func (m *Model) connectHost(h *ssh.Host) tea.Cmd {
 	if h == nil {
 		return nil
 	}
@@ -294,18 +216,33 @@ func (m *model) connect() tea.Cmd {
 	return connectCmd(m.cfgPath, h.Alias)
 }
 
-func (m *model) detailMaxOffset() int {
-	bodyH := m.detailBodyHeight()
-	maxOff := len(m.detailLines()) - bodyH
-	if maxOff < 0 {
-		maxOff = 0
+func (m *Model) neighborAlias(alias string) string {
+	for i, h := range m.cfg.Hosts {
+		if h.Alias != alias {
+			continue
+		}
+		if i+1 < len(m.cfg.Hosts) {
+			return m.cfg.Hosts[i+1].Alias
+		}
+		if i > 0 {
+			return m.cfg.Hosts[i-1].Alias
+		}
+		break
 	}
-	return maxOff
+	return ""
+}
+
+func (m *Model) hostAliases() []string {
+	aliases := make([]string, 0, len(m.cfg.Hosts))
+	for _, h := range m.cfg.Hosts {
+		aliases = append(aliases, h.Alias)
+	}
+	return aliases
 }
 
 type hostItem struct {
-	host *sshconfig.Host
-	cfg  *sshconfig.Config
+	host *ssh.Host
+	cfg  *ssh.Config
 }
 
 func (i hostItem) Title() string {

@@ -1,4 +1,4 @@
-package main
+package tui
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/seagalputra/sshatlas/internal/sshconfig"
+	"github.com/seagalputra/sshatlas/internal/ssh"
 )
 
 func writeTemp(t *testing.T, dir, name, content string) string {
@@ -30,7 +30,7 @@ func TestHostItemPresentation(t *testing.T) {
     IdentityFile ~/.ssh/id_ed25519
 `)
 
-	loader := sshconfig.Loader{
+	loader := ssh.Loader{
 		IncludeBase: dir,
 	}
 	cfg, err := loader.Load(root)
@@ -53,17 +53,5 @@ func TestHostItemPresentation(t *testing.T) {
 		if !strings.Contains(item.FilterValue(), want) {
 			t.Fatalf("filter value %q missing %q", item.FilterValue(), want)
 		}
-	}
-}
-
-func TestDescribeSSHResult(t *testing.T) {
-	msg, isErr := describeSSHResult(sshFinishedMsg{
-		alias: "prod",
-	})
-	if isErr {
-		t.Fatal("clean exit should not be an error")
-	}
-	if !strings.Contains(msg, "disconnected from prod") {
-		t.Fatalf("message = %q", msg)
 	}
 }

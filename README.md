@@ -2,10 +2,13 @@
 
 **Your SSH config, mapped.**
 
-A terminal UI for browsing your SSH hosts. `sshatlas` parses `~/.ssh/config`
-(including `Include` files), lists every concrete host in config order, lets you
-filter them, shows every option of a selected host, and hands the terminal to
-`ssh` when you press enter.
+A terminal UI for browsing and editing your SSH hosts. `sshatlas` parses
+`~/.ssh/config` (including `Include` files), lists every concrete host in config
+order, lets you filter them, shows every option in a popup, adds, edits, and
+deletes hosts, and hands the terminal to `ssh` when you press enter.
+
+Host changes are written atomically. Comments, unknown options, includes, CRLF
+line endings, file permissions, and symlinked configs are preserved.
 
 ## Install
 
@@ -51,15 +54,23 @@ sshatlas --version
 
 | Key | Action |
 | --- | --- |
-| `enter` | Connect to the selected host |
+| `enter` | Connect, advance the add popup, or save the edit popup |
+| `a` | Add a host (DSN popup, then optional alias) |
+| `e` | Edit the selected host |
+| `x` | Delete the selected host (confirm with `y`) |
+| `d` | Show every option in a popup |
 | `/` | Filter hosts (alias, hostname, user, port, identity file) |
-| `esc` | Clear the filter / close the current panel |
-| `d` | Show every option of the selected host |
-| `j` / `k` | Move the cursor or scroll the detail view |
+| `esc` | Clear the filter or close the current popup |
+| `tab` | Move between fields in the edit popup |
+| `j` / `k` | Move the cursor or scroll the detail popup |
 | `g` / `G` | Jump to the top / bottom |
 | `r` | Reload the config from disk |
 | `?` | Toggle help (also shows parse warnings) |
 | `q` | Quit |
+
+Adding a host takes a DSN such as `deploy@10.0.0.1:2222` or `prod`. The second
+step asks for an optional alias; when left empty one is derived from the host
+and port.
 
 Connecting suspends the TUI, runs `ssh -F <config> <alias>`, and restores the
 TUI when the session ends. Passwords, 2FA prompts, host-key checks, agent

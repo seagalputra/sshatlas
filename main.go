@@ -10,6 +10,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/seagalputra/sshatlas/internal/ssh"
+	"github.com/seagalputra/sshatlas/internal/tui"
 )
 
 // version is set at build time via -ldflags "-X main.version=...".
@@ -56,7 +59,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	p := tea.NewProgram(newModel(abs))
+	store := ssh.NewStore(abs)
+	p := tea.NewProgram(tui.New(store, abs))
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "sshatlas:", err)
 		os.Exit(1)

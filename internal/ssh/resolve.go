@@ -1,9 +1,19 @@
-package sshconfig
+package ssh
 
 import (
 	"os"
 	"strings"
 )
+
+// Host returns the first host with the given alias, or nil.
+func (c *Config) Host(alias string) *Host {
+	for _, h := range c.Hosts {
+		if h.Alias == alias {
+			return h
+		}
+	}
+	return nil
+}
 
 // First returns the first explicit value for key in the host block.
 func (h *Host) First(key string) (string, bool) {
